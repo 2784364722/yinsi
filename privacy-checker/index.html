@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人隐私合规检测工具</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --color-bg: #f5f7fa;
+    --color-white: #ffffff;
+    --color-border: #e2e6ea;
+    --color-border-focus: #4a6cf7;
+    --color-text: #1a2236;
+    --color-text-muted: #6b7a99;
+    --color-primary: #4a6cf7;
+    --color-primary-hover: #3658e8;
+    --color-danger: #e53935;
+    --color-danger-bg: #fff5f5;
+    --color-danger-border: #ffcdd2;
+    --color-success: #2e7d32;
+    --color-success-bg: #f1f8f1;
+    --color-success-border: #c8e6c9;
+    --color-warning: #e65100;
+    --color-warning-bg: #fff8f1;
+    --color-warning-border: #ffe0b2;
+    --color-info-bg: #e8eeff;
+    --color-section-bg: #f8faff;
+    --radius: 10px;
+    --shadow: 0 2px 12px rgba(74,108,247,0.08);
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif; background: var(--color-bg); color: var(--color-text); min-height: 100vh; font-size: 14px; line-height: 1.6; }
+  .header { background: linear-gradient(135deg, #4a6cf7 0%, #6a3de8 100%); color: #fff; padding: 28px 40px; display: flex; align-items: center; gap: 14px; box-shadow: 0 2px 16px rgba(74,108,247,0.25); }
+  .header-icon { width: 44px; height: 44px; background: rgba(255,255,255,0.18); border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .header h1 { font-size: 20px; font-weight: 600; }
+  .header p { font-size: 13px; opacity: 0.82; margin-top: 2px; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 32px 24px; }
+  .card { background: var(--color-white); border-radius: var(--radius); border: 1px solid var(--color-border); box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px; }
+  .card-title { font-size: 15px; font-weight: 600; margin-bottom: 18px; display: flex; align-items: center; gap: 8px; }
+  .badge { background: var(--color-info-bg); color: var(--color-primary); font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--color-text-muted); margin-bottom: 7px; }
+  .form-input { width: 100%; padding: 10px 14px; border: 1.5px solid var(--color-border); border-radius: 8px; font-size: 14px; color: var(--color-text); background: #fcfcfe; transition: border-color 0.2s; outline: none; }
+  .form-input:focus { border-color: var(--color-border-focus); box-shadow: 0 0 0 3px rgba(74,108,247,0.10); }
+  .form-input::placeholder { color: #b0b8cc; }
+  .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+  .btn { padding: 10px 22px; border: none; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.18s; display: flex; align-items: center; gap: 7px; }
+  .btn-primary { background: var(--color-primary); color: #fff; }
+  .btn-primary:hover { background: var(--color-primary-hover); }
+  .btn-primary:disabled { background: #b3c3fd; cursor: not-allowed; }
+  .btn-secondary { background: #f0f2f8; color: var(--color-text-muted); border: 1px solid var(--color-border); }
+  .btn-secondary:hover { background: #e8ebf5; }
+  .btn-success { background: #2e7d32; color: #fff; }
+  .btn-success:hover { background: #1b5e20; }
+
+  /* 模式选择 */
+  .mode-tabs { display: flex; gap: 0; border: 1.5px solid var(--color-border); border-radius: 9px; overflow: hidden; margin-bottom: 20px; }
+  .mode-tab { flex: 1; padding: 10px 16px; text-align: center; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--color-text-muted); border: none; background: transparent; transition: all 0.15s; }
+  .mode-tab.active { background: var(--color-primary); color: #fff; }
+  .mode-tab:not(.active):hover { background: var(--color-section-bg); }
+  .mode-panel { display: none; }
+  .mode-panel.active { display: block; }
+
+  /* 文本输入 */
+  .text-area { width: 100%; min-height: 180px; padding: 12px 14px; border: 1.5px solid var(--color-border); border-radius: 8px; font-size: 13px; color: var(--color-text); background: #fcfcfe; resize: vertical; font-family: 'Courier New', monospace; outline: none; line-height: 1.7; }
+  .text-area:focus { border-color: var(--color-border-focus); box-shadow: 0 0 0 3px rgba(74,108,247,0.10); }
+  .text-area::placeholder { color: #b0b8cc; font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif; }
+
+  /* 进度 */
+  .loading-bar { display: none; margin-top: 18px; background: var(--color-section-bg); border-radius: var(--radius); padding: 16px 20px; border: 1px solid var(--color-border); }
+  .loading-bar.active { display: block; }
+  .progress-wrap { background: #ebedf7; border-radius: 20px; height: 8px; margin-top: 10px; overflow: hidden; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, #4a6cf7, #6a3de8); border-radius: 20px; transition: width 0.4s ease; width: 0%; }
+  .loading-steps { margin-top: 12px; }
+  .step-item { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 4px 0; color: var(--color-text-muted); }
+  .step-item.done { color: var(--color-success); }
+  .step-item.active { color: var(--color-primary); font-weight: 500; }
+  .step-item.error { color: var(--color-danger); }
+  .step-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; background: #d8dce8; }
+  .step-item.done .step-dot { background: var(--color-success); }
+  .step-item.active .step-dot { background: var(--color-primary); animation: pulse 1s infinite; }
+  .step-item.error .step-dot { background: var(--color-danger); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .result-section { display: none; }
+  .result-section.visible { display: block; }
+  .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 14px; margin-bottom: 24px; }
+  .summary-card { background: var(--color-section-bg); border-radius: 8px; padding: 16px 18px; border: 1px solid var(--color-border); text-align: center; }
+  .summary-card .s-num { font-size: 28px; font-weight: 700; line-height: 1.2; margin-bottom: 4px; }
+  .summary-card .s-label { font-size: 12px; color: var(--color-text-muted); }
+  .s-num.c-ok { color: var(--color-success); }
+  .s-num.c-err { color: var(--color-danger); }
+  .s-num.c-warn { color: var(--color-warning); }
+  .s-num.c-info { color: var(--color-primary); }
+
+  .tabs { display: flex; border-bottom: 2px solid var(--color-border); margin-bottom: 24px; flex-wrap: wrap; }
+  .tab-btn { padding: 10px 22px; font-size: 13px; font-weight: 500; border: none; background: transparent; cursor: pointer; color: var(--color-text-muted); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.15s; }
+  .tab-btn.active { color: var(--color-primary); border-bottom-color: var(--color-primary); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: var(--color-section-bg); padding: 10px 14px; text-align: left; font-weight: 600; font-size: 12px; color: var(--color-text-muted); border-bottom: 1.5px solid var(--color-border); }
+  td { padding: 10px 14px; border-bottom: 1px solid #f0f2f8; vertical-align: top; }
+  tr:hover td { background: #fafbff; }
+  td a { color: var(--color-primary); text-decoration: none; word-break: break-all; font-size: 12px; }
+  td a:hover { text-decoration: underline; }
+
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; white-space: nowrap; }
+  .tag-ok { background: var(--color-success-bg); color: var(--color-success); border: 1px solid var(--color-success-border); }
+  .tag-err { background: var(--color-danger-bg); color: var(--color-danger); border: 1px solid var(--color-danger-border); }
+  .tag-warn { background: var(--color-warning-bg); color: var(--color-warning); border: 1px solid var(--color-warning-border); }
+  .tag-info { background: var(--color-info-bg); color: var(--color-primary); border: 1px solid #c5d0fd; }
+
+  .err-text { color: var(--color-danger); font-weight: 600; }
+  .ok-text { color: var(--color-success); }
+  .warn-text { color: var(--color-warning); }
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--color-text-muted); }
+  .empty-icon { font-size: 36px; margin-bottom: 10px; }
+  .error-banner { background: var(--color-danger-bg); border: 1px solid var(--color-danger-border); border-radius: 8px; padding: 14px 18px; color: var(--color-danger); font-size: 13px; margin-bottom: 16px; display: none; }
+  .error-banner.visible { display: flex; gap: 10px; align-items: flex-start; }
+
+  .cmp-group { margin-bottom: 28px; }
+  .cmp-group-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; padding: 10px 16px; border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .cmp-group-title.grp-mismatch { background: var(--color-warning-bg); color: var(--color-warning); border: 1px solid var(--color-warning-border); }
+  .cmp-group-title.grp-missing { background: var(--color-danger-bg); color: var(--color-danger); border: 1px solid var(--color-danger-border); }
+  .cmp-group-title.grp-ok { background: var(--color-success-bg); color: var(--color-success); border: 1px solid var(--color-success-border); }
+
+  .cmp-card { border: 1px solid var(--color-border); border-radius: 9px; margin-bottom: 10px; overflow: hidden; }
+  .cmp-card-head { padding: 12px 16px; font-weight: 600; font-size: 13px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; gap: 12px; }
+  .cmp-card-head:hover { background: #f8faff; }
+  .cmp-card-head.head-mismatch { background: #fffbf2; border-bottom: 1px solid transparent; }
+  .cmp-card-head.head-missing { background: #fff5f5; border-bottom: 1px solid transparent; }
+  .cmp-card-head.head-ok { background: #f5fbf5; border-bottom: 1px solid transparent; }
+  .cmp-card-body { display: none; padding: 16px; border-top: 1px solid var(--color-border); }
+  .cmp-card-body.open { display: block; }
+
+  .diff-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .diff-table th { background: #f0f4ff; padding: 8px 12px; font-size: 12px; color: var(--color-text-muted); font-weight: 600; border-bottom: 1px solid var(--color-border); }
+  .diff-table td { padding: 9px 12px; border-bottom: 1px solid #f0f2f8; vertical-align: top; }
+  .diff-table tr:last-child td { border-bottom: none; }
+  .diff-table .field-name { font-weight: 600; color: var(--color-text-muted); font-size: 12px; white-space: nowrap; width: 130px; }
+  .diff-val-ok { color: var(--color-text); }
+  .diff-val-diff { background: #fff8e1; padding: 3px 8px; border-radius: 4px; color: var(--color-warning); font-weight: 600; word-break: break-all; }
+  .diff-val-missing { color: var(--color-danger); font-style: italic; }
+  .toggle-btn { font-size: 12px; color: var(--color-primary); cursor: pointer; padding: 3px 10px; border: 1px solid #c5d0fd; border-radius: 6px; background: white; margin-bottom: 10px; }
+  .toggle-btn:hover { background: var(--color-info-bg); }
+  .info-note { background: var(--color-info-bg); border: 1px solid #c5d0fd; border-radius: 8px; padding: 12px 16px; font-size: 13px; color: var(--color-primary); margin-bottom: 16px; }
+  .url-ok { color: var(--color-success); }
+  .url-err { color: var(--color-danger); font-weight: 700; }
+  .url-warn { color: var(--color-warning); }
+  .hint { font-size: 12px; color: var(--color-text-muted); margin-top: 6px; }
+  .format-hint { background: #f8faff; border: 1px solid var(--color-border); border-radius: 8px; padding: 12px 14px; font-size: 12px; color: var(--color-text-muted); margin-top: 8px; line-height: 1.8; }
+  .format-hint strong { color: var(--color-text); }
+
+  @media (max-width: 640px) { .header { padding: 20px 18px; } .container { padding: 18px 12px; } .card { padding: 18px; } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">🛡️</div>
+  <div style="flex:1">
+    <h1>个人隐私合规检测工具</h1>
+    <p>对比第三方SDK列表两端数据，5字段精确检测差异、缺失与链接可访问性</p>
+  </div>
+  <button id="btn-settings" onclick="openSettings()" style="background:rgba(255,255,255,0.18);border:none;color:#fff;padding:8px 16px;border-radius:8px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:6px;transition:background 0.15s" onmouseover="this.style.background='rgba(255,255,255,0.28)'" onmouseout="this.style.background='rgba(255,255,255,0.18)'">
+    ⚙ 设置代理
+    <span id="proxy-status" style="font-size:11px;opacity:0.8"></span>
+  </button>
+</div>
+
+<div class="container">
+  <div class="card">
+    <div class="card-title">📥 数据输入方式 <span class="badge">选择其一</span></div>
+
+    <div class="mode-tabs">
+      <button class="mode-tab active" onclick="switchMode('paste')">📋 粘贴/输入文本</button>
+      <button class="mode-tab" onclick="switchMode('url')">🌐 URL自动抓取</button>
+    </div>
+
+    <!-- 模式1：粘贴文本 -->
+    <div class="mode-panel active" id="mode-paste">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div class="form-group">
+          <label class="form-label">📄 附表二内容（隐私政策页，来自 show-6201-15-1.html）</label>
+          <textarea class="text-area" id="policyText" placeholder="请粘贴附表二 SDK 列表内容（支持表格文本、列表文本等格式）
+
+例如粘贴浏览器页面复制的文本：
+SDK名称	功能	涉及个人信息类型	第三方机构名称	隐私政策链接
+阿里云金融级实人认证SDK	真人检测、实名制认证	姓名、身份证号码...	阿里云计算有限公司	https://..."></textarea>
+          <button class="btn btn-secondary" style="margin-top:8px;font-size:12px" onclick="loadDemo('policy')">📥 加载示例数据（剑侠世界3）</button>
+          <div class="format-hint">
+            <strong>支持的格式：</strong><br>
+            · 表格文本（制表符分隔，从浏览器表格直接复制）<br>
+            · 列表文本（每行一个字段，带"SDK名称："标注）<br>
+            · 混合文本（会智能识别关键字段）
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">📄 SDK列表内容（独立页面，来自 show-6201-107-1.html）</label>
+          <textarea class="text-area" id="sdkListText" placeholder="请粘贴独立 SDK 列表内容（格式同左侧）"></textarea>
+          <button class="btn btn-secondary" style="margin-top:8px;font-size:12px" onclick="loadDemo('sdk')">📥 加载示例数据（剑侠世界3）</button>
+        </div>
+      </div>
+      <div class="btn-group" style="margin-top:8px">
+        <button class="btn btn-primary" id="startBtn1" onclick="startCheck('paste')">🚀 开始对比检测</button>
+        <button class="btn btn-secondary" onclick="resetAll()">↺ 重置</button>
+      </div>
+    </div>
+
+    <!-- 模式2：URL抓取 -->
+    <div class="mode-panel" id="mode-url">
+      <div class="info-note">💡 使用 Cloudflare Worker 代理自动抓取目标网页内容。如尚未配置代理，请点击页面顶部「⚙ 设置代理」。如遇抓取失败，可改用<strong>粘贴文本</strong>模式（从浏览器打开原页面，全选复制粘贴即可）。</div>
+      <div class="form-group">
+        <label class="form-label">隐私政策页链接（附表二来源）</label>
+        <input class="form-input" id="policyUrl" type="text" value="" placeholder="请粘贴隐私政策页网址（附表二来源）">
+      </div>
+      <div class="form-group">
+        <label class="form-label">独立SDK列表页链接</label>
+        <input class="form-input" id="sdkListUrl" type="text" value="" placeholder="请粘贴独立SDK列表页网址">
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="startBtn2" onclick="startCheck('url')">🚀 开始自动抓取检测</button>
+        <button class="btn btn-secondary" onclick="resetAll()">↺ 重置</button>
+      </div>
+    </div>
+
+    <div class="loading-bar" id="loadingBar">
+      <div style="font-size:13px;font-weight:600;color:var(--color-primary)">正在执行检测...</div>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="loading-steps" id="loadingSteps"></div>
+    </div>
+    <div class="error-banner" id="errorBanner"><span>❌</span><span id="errorMsg"></span></div>
+  </div>
+
+  <div class="result-section" id="resultSection">
+    <div class="card">
+      <div class="card-title">📊 检测结果总览</div>
+      <div class="summary-grid" id="summaryGrid"></div>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('compare')">📋 一致性对比</button>
+        <button class="tab-btn" onclick="switchTab('links')">🔗 链接检测</button>
+        <button class="tab-btn" onclick="switchTab('policy')">📄 附表二数据</button>
+        <button class="tab-btn" onclick="switchTab('sdklist')">📄 SDK列表数据</button>
+      </div>
+      <div class="tab-content active" id="tab-compare"><div id="compareContent"></div></div>
+      <div class="tab-content" id="tab-links"><div id="linksContent"></div></div>
+      <div class="tab-content" id="tab-policy"><div class="table-wrap" id="policyTableContent"></div></div>
+      <div class="tab-content" id="tab-sdklist"><div class="table-wrap" id="sdkListTableContent"></div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ====================================================
+// 预置真实数据（剑侠世界3，2026-05-08 抓取）
+// ====================================================
+const DEMO_POLICY = [
+  {name:'阿里云金融级实人认证SDK',func:'真人检测、实名制认证',infoType:'姓名、身份证号码、人脸图像及视频信息、设备信息、日志信息',org:'阿里云计算有限公司',link:'https://terms.aliyun.com/legal-agreement/terms/suit_bu1_ali_cloud/suit_bu1_ali_cloud202107281509_18386.html?spm=a2c4g.11186623.2.2.15ea1e70kRRXQ0'},
+  {name:'腾讯云人脸核身SDK',func:'真人检测、实名制认证',infoType:'姓名、身份证号码、人脸图像及视频信息、（安卓）设备信息、操作记录信息、（iOS）IDFA、GUID、蜂窝网络IP、WIFI IP',org:'腾讯云计算（北京）有限责任公司',link:'https://cloud.tencent.com/document/product/301/11470'},
+  {name:'支付宝',func:'为用户提供支付能力',infoType:'设备信息、网络信息、订单号、商品名称、商品详情、总金额、身份证后6位、手机号后四位、加密的用户ID、注册时间',org:'支付宝（中国）网络技术有限公司',link:'https://render.alipay.com/p/c/k2cx0tg8'},
+  {name:'京东支付',func:'为用户提供支付能力',infoType:'设备信息、网络信息',org:'北京京东叁佰陆拾度电子商务有限公司',link:'https://storage.360buyimg.com/protocols/format/ef718cc86a2f51fcacbb7e2553247939.html'},
+  {name:'微信',func:'向用户提供分享和登录能力',infoType:'设备信息、网络信息、存储信息、角色信息',org:'腾讯科技（深圳）有限公司',link:'https://weixin.qq.com/cgi-bin/readtemplate?lang=zh_CN&t=weixin_agreement&s=privacy'},
+  {name:'微信支付',func:'帮助用户使用微信支付服务',infoType:'用户标识信息、网络IP地址、订单金额',org:'财付通支付科技有限公司',link:'https://www.tenpay.com/v3/helpcenter/low/privacy.shtml'},
+  {name:'QQ',func:'向用户提供登录、分享能力',infoType:'设备信息、网络信息、存储信息、角色信息',org:'腾讯科技（深圳）有限公司',link:'https://wiki.connect.qq.com/qq互联sdk隐私保护声明'},
+  {name:'QQ钱包',func:'为用户提供支付能力',infoType:'设备信息、网络信息',org:'财付通支付科技有限公司',link:'https://www.tenpay.com/v3/helpcenter/low/privacy.shtml'},
+  {name:'腾讯地图',func:'为用户提供定位能力',infoType:'账号及设备信息、地理位置信息、在应用中的活动',org:'腾讯科技（深圳）有限公司',link:'https://map.wap.qq.com/vision/privacyv2-tmap/index.html'},
+  {name:'腾讯互联SDK',func:'为用户提供分享能力',infoType:'设备信息、网络信息、存储信息',org:'腾讯科技（深圳）有限公司',link:'https://wiki.connect.qq.com/qq互联sdk隐私保护声明'},
+  {name:'com.tencent.av',func:'为用户提供新媒体读写能力',infoType:'设备信息、网络信息',org:'腾讯科技（深圳）有限公司',link:'https://m.v.qq.com/about/privacy-policy.html'},
+  {name:'新浪微博',func:'向用户提供分享能力',infoType:'设备信息、角色信息',org:'北京新浪互联信息服务有限公司',link:'https://weibo.com/signup/v5/privacy'},
+  {name:'腾讯GME语音聊天服务 (com.gme.TMG)',func:'向用户提供多媒体语音聊天、发送语音消息能力',infoType:'设备信息、网络信息、角色信息',org:'深圳市腾讯计算机系统有限公司',link:'https://cloud.tencent.com/document/product/607/59299'},
+  {name:'Whale SDK',func:'基于广告的投放采集用户广告行为、部分设备信息，用于广告归因',infoType:'运营商名称、网络状态、OAID、Android ID、IMEI、MAC、设备品牌、设备型号、操作系统版本号、设备分辨率、内存、GPU、CPU、时区',org:'珠海金山网络游戏科技有限公司',link:'https://bid-dc-doc.xoyo.com/doc/privacy_sdk_description/WhaleSDK-privacy.html'},
+  {name:'金山通行证SDK',func:'提供APP多渠道登录、支付功能接入能力',infoType:'手机型号、系统版本、设备信息、网络信息、Android ID',org:'成都西山居世游科技有限公司',link:'https://help.xoyo.com/agreement?name=kingsoft-online-privacy-policy'},
+  {name:'Crasheye崩溃监控分析SDK',func:'提供APP崩溃信息采集分析能力',infoType:'设备信息、网络信息、角色信息、崩溃栈堆信息',org:'成都西山居世游科技有限公司',link:'https://docs-outside.console.testplus.cn/crasheye/privacy.html'},
+  {name:'移动智能终端补充设备标识体系统一调用SDK',func:'协助移动应用开发者访问OAID、VAID、AAID',infoType:'品牌信息、网络信息、应用软件信息、设备标识符（OAID/VAID/AAID）',org:'中国信息通信研究院',link:'https://www.msa-alliance.cn/col.jsp?id=122'},
+  {name:'移动安全联盟OAID SDK',func:'用于MSA移动安全联盟推送设备OAID',infoType:'唯一设备识别码OAID',org:'中国信息通信研究院泰尔终端实验室',link:'http://www.msa-alliance.cn/col.jsp?id=122'},
+  {name:'小米',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识、SIM服务商信息',org:'小米科技有限责任公司',link:'https://privacy.mi.com/xiaomigame-sdk/zh_CN/'},
+  {name:'华为',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'华为软件技术有限公司',link:'https://consumer.huawei.com/cn/privacy/privacy-policy/'},
+  {name:'VIVO',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'维沃移动通信有限公司',link:'https://usrsys-pro.vivo.com.cn/pro/privacy/policy/privacy_zh_CN.html'},
+  {name:'OPPO (com.heytap.msp.sdk)',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'广东欢太科技有限公司',link:'https://muc.heytap.com/agreement/privacy-policy/account/auth-sdk/mainland/main/index.html?language=zh-CN'},
+  {name:'魅族',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'魅族科技有限公司',link:'http://game.res.meizu.com/fileserver/game_copyright/1/3dde3bce52954495b7283425fa96b976.html'},
+  {name:'九游',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'广州爱九游信息技术有限公司',link:'https://a.9game.cn/tpl/pc/app/private.html'},
+  {name:'应用宝',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'深圳腾讯计算机科技有限公司',link:'https://privacy.qq.com/'},
+  {name:'哔哩哔哩',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'上海宽娱数码科技有限公司',link:'https://www.bilibili.com/blackboard/privacy-pc.html'},
+  {name:'联想',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'联想（北京）有限公司',link:'https://privacy.lenovo.com.cn/products/c877820f58396ef6.html'},
+  {name:'酷派',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'酷派集团有限公司',link:'https://dev.coolpad.com/index.html#/help'},
+  {name:'友盟',func:'向用户提供消息推送的能力',infoType:'设备信息、网络信息',org:'友盟同欣(北京)科技有限公司',link:'https://developer.umeng.com/docs/147377/detail/209997'},
+  {name:'MuMu',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识（共享：渠道订单号）',org:'网易游戏',link:'https://mumu.163.com/20211102/25905_983292.html'},
+  {name:'雷电',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识（共享：渠道订单号）',org:'上海畅指网络科技有限公司',link:'https://www.ldmnq.com/ldy/ysXieyi.html'},
+  {name:'荣耀游戏联运SDK',func:'提供用户登录游戏、实名认证、服务升级场景中的完整游戏联运服务',infoType:'账号信息（Open ID/头像/昵称/UnionID）、设备信息、广告标识符（OAID）、用户姓名、身份证号、设备标识符（udid/AndroidID）、网络信息（IP）、活动参与信息、优惠券信息、游戏内付费信息（共享：渠道订单号）',org:'深圳荣耀软件技术有限公司',link:'https://developer.honor.com/cn/docs/game_center/guides/jieruzhinan/sdkyinsi'},
+  {name:'游戏联运SDK (com.nearme.game.sdk)',func:'向用户提供登录、支付、会员服务等能力',infoType:'设备信息、网络信息、自定义标识',org:'广东欢太科技有限公司',link:'https://ie-activity-cn.heytapimage.com/ie-activity/staticActivity/kpmYVr/htmls/kpmYVr.html'},
+  {name:'移动推送TPNS SDK',func:'集成厂商通道SDK，向用户提供各品牌手机消息推送',infoType:'设备信息（手机型号/系统类型/版本）、网络信息（网络类型）、账号绑定信息（QQ号/微信Union ID/手机号/邮箱等）、传感器信息',org:'深圳市腾讯计算机系统有限公司',link:'https://privacy.qq.com/document/preview/8565a4a2d26e480187ed86b0cc81d727'},
+  {name:'小米推送SDK',func:'向用户提供对小米品牌手机消息推送',infoType:'设备信息、网络信息、自定义标识',org:'小米科技有限责任公司',link:'https://dev.mi.com/console/doc/detail?pId=1822'},
+  {name:'华为推送SDK',func:'向用户提供对华为品牌手机消息推送',infoType:'设备信息、网络信息、自定义标识',org:'华为软件技术有限公司',link:'https://developer.huawei.com/consumer/cn/doc/development/HMSCore-Guides/sdk-data-security-0000001050042177'},
+  {name:'OPPO推送SDK (com.heytap.msp)',func:'向用户提供对OPPO品牌手机消息推送',infoType:'设备信息、网络信息、自定义标识',org:'广东欢太科技有限公司',link:'https://open.oppomobile.com/new/developmentDoc/info?id=11228'},
+  {name:'vivo推送SDK',func:'向用户提供对vivo品牌手机消息推送',infoType:'设备信息、网络信息、自定义标识',org:'维沃移动通信有限公司',link:'https://dev.vivo.com.cn/documentCenter/doc/366'},
+  {name:'魅族推送SDK',func:'向用户提供对魅族品牌手机消息推送',infoType:'设备信息、网络信息、自定义标识',org:'魅族科技有限公司',link:'http://static.meizu.com/resources/term/privacy8.html'},
+];
+
+// SDK列表页数据（与附表二基本相同，此处为完整独立副本）
+const DEMO_SDK = [
+  {name:'阿里云金融级实人认证SDK',func:'真人检测、实名制认证',infoType:'姓名、身份证号码、人脸图像及视频信息、设备信息、日志信息',org:'阿里云计算有限公司',link:'https://terms.aliyun.com/legal-agreement/terms/suit_bu1_ali_cloud/suit_bu1_ali_cloud202107281509_18386.html'},
+  {name:'腾讯云人脸核身SDK',func:'真人检测、实名制认证',infoType:'姓名、身份证号码、人脸图像及视频信息；（安卓）设备信息、操作记录；（iOS）IDFA、GUID、蜂窝网络IP、WIFI IP',org:'腾讯云计算（北京）有限责任公司',link:'https://cloud.tencent.com/document/product/301/11470'},
+  {name:'支付宝',func:'为用户提供支付能力',infoType:'设备信息、网络信息、订单号、商品名称、商品详情、总金额、身份证后6位、手机号后四位、加密的用户ID、注册时间',org:'支付宝（中国）网络技术有限公司',link:'https://render.alipay.com/p/c/k2cx0tg8'},
+  {name:'京东支付',func:'为用户提供支付能力',infoType:'设备信息、网络信息',org:'北京京东叁佰陆拾度电子商务有限公司',link:'https://storage.360buyimg.com/protocols/format/ef718cc86a2f51fcacbb7e2553247939.html'},
+  {name:'微信',func:'向用户提供分享和登录能力',infoType:'设备信息、网络信息、存储信息、角色信息',org:'腾讯科技（深圳）有限公司',link:'https://weixin.qq.com/cgi-bin/readtemplate?lang=zh_CN&t=weixin_agreement&s=privacy'},
+  {name:'微信支付',func:'帮助用户使用微信支付服务',infoType:'用户标识信息、网络IP地址、订单金额',org:'财付通支付科技有限公司',link:'https://www.tenpay.com/v3/helpcenter/low/privacy.shtml'},
+  {name:'QQ',func:'向用户提供登录、分享能力',infoType:'设备信息、网络信息、存储信息、角色信息',org:'腾讯科技（深圳）有限公司',link:'https://wiki.connect.qq.com/qq互联sdk隐私保护声明'},
+  {name:'QQ钱包',func:'为用户提供支付能力',infoType:'设备信息、网络信息',org:'财付通支付科技有限公司',link:'https://www.tenpay.com/v3/helpcenter/low/privacy.shtml'},
+  {name:'腾讯地图',func:'为用户提供定位能力',infoType:'账号及设备信息、地理位置信息、在应用中的活动',org:'腾讯科技（深圳）有限公司',link:'https://map.wap.qq.com/vision/privacyv2-tmap/index.html'},
+  {name:'腾讯互联SDK',func:'为用户提供分享能力',infoType:'设备信息、网络信息、存储信息',org:'腾讯科技（深圳）有限公司',link:'https://wiki.connect.qq.com/qq互联sdk隐私保护声明'},
+  {name:'com.tencent.av',func:'为用户提供新媒体读写能力',infoType:'设备信息、网络信息',org:'腾讯科技（深圳）有限公司',link:'https://m.v.qq.com/about/privacy-policy.html'},
+  {name:'新浪微博',func:'向用户提供分享能力',infoType:'设备信息、角色信息',org:'北京新浪互联信息服务有限公司',link:'https://weibo.com/signup/v5/privacy'},
+  {name:'腾讯GME语音聊天服务 (com.gme.TMG)',func:'向用户提供多媒体语音聊天、发送语音消息能力',infoType:'设备信息、网络信息、角色信息',org:'深圳市腾讯计算机系统有限公司',link:'https://cloud.tencent.com/document/product/607/59299'},
+  {name:'Whale SDK',func:'广告投放采集用户广告行为、部分设备信息，用于广告归因',infoType:'运营商名称、网络状态、OAID、Android ID、IMEI、MAC、设备品牌、设备型号、操作系统版本号、设备分辨率、内存、GPU、CPU、时区',org:'珠海金山网络游戏科技有限公司',link:'https://bid-dc-doc.xoyo.com/doc/privacy_sdk_description/WhaleSDK-privacy.html'},
+  {name:'金山通行证SDK',func:'提供APP多渠道登录、支付功能接入能力',infoType:'手机型号、系统版本、设备信息、网络信息、Android ID',org:'成都西山居世游科技有限公司',link:'https://help.xoyo.com/agreement?name=kingsoft-online-privacy-policy'},
+  {name:'Crasheye崩溃监控分析SDK',func:'提供APP崩溃信息采集分析能力',infoType:'设备信息、网络信息、角色信息、崩溃栈堆信息',org:'成都西山居世游科技有限公司',link:'https://docs-outside.console.testplus.cn/crasheye/privacy.html'},
+  {name:'移动智能终端补充设备标识体系统一调用SDK',func:'协助开发者访问移动智能终端补充设备标识体系，读取OAID、VAID、AAID',infoType:'品牌信息、网络信息、应用软件信息、设备标识符（OAID、VAID、AAID）',org:'中国信息通信研究院',link:'https://www.msa-alliance.cn/col.jsp?id=122'},
+  {name:'移动安全联盟OAID SDK',func:'用于MSA移动安全联盟推送设备OAID',infoType:'唯一设备识别码OAID',org:'中国信息通信研究院泰尔终端实验室',link:'http://www.msa-alliance.cn/col.jsp?id=122'},
+  {name:'小米',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识、SIM服务商信息',org:'小米科技有限责任公司',link:'https://privacy.mi.com/xiaomigame-sdk/zh_CN/'},
+  {name:'华为',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'华为软件技术有限公司',link:'https://consumer.huawei.com/cn/privacy/privacy-policy/'},
+  {name:'VIVO',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'维沃移动通信有限公司',link:'https://usrsys-pro.vivo.com.cn/pro/privacy/policy/privacy_zh_CN.html'},
+  {name:'OPPO (com.heytap.msp.sdk)',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'广东欢太科技有限公司',link:'https://muc.heytap.com/agreement/privacy-policy/account/auth-sdk/mainland/main/index.html'},
+  {name:'魅族',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'魅族科技有限公司',link:'http://game.res.meizu.com/fileserver/game_copyright/1/3dde3bce52954495b7283425fa96b976.html'},
+  {name:'九游',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'广州爱九游信息技术有限公司',link:'https://a.9game.cn/tpl/pc/app/private.html'},
+  {name:'应用宝',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'深圳腾讯计算机科技有限公司',link:'https://privacy.qq.com/'},
+  {name:'哔哩哔哩',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'上海宽娱数码科技有限公司',link:'https://www.bilibili.com/blackboard/privacy-pc.html'},
+  {name:'联想',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'联想（北京）有限公司',link:'https://privacy.lenovo.com.cn/products/c877820f58396ef6.html'},
+  {name:'酷派',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识',org:'酷派集团有限公司',link:'https://dev.coolpad.com/index.html#/help'},
+  {name:'友盟',func:'向用户提供消息推送的能力',infoType:'设备信息、网络信息',org:'友盟同欣(北京)科技有限公司',link:'https://developer.umeng.com/docs/147377/detail/209997'},
+  {name:'MuMu',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识；共享：渠道订单号',org:'网易游戏',link:'https://mumu.163.com/20211102/25905_983292.html'},
+  {name:'雷电',func:'向用户提供登录、支付的能力',infoType:'设备信息、网络信息、自定义标识；共享：渠道订单号',org:'上海畅指网络科技有限公司',link:'https://www.ldmnq.com/ldy/ysXieyi.html'},
+  {name:'荣耀游戏联运SDK',func:'提供用户登录游戏、实名认证、服务升级场景中的完整游戏联运服务',infoType:'Open ID、头像、昵称、UnionID、设备型号、系统版本、语言、ROM版本、SIM卡国家码、应用包名/版本号、网络类型、OAID、用户姓名、身份证号、AndroidID、IP、系统基本信息、活动参与信息、优惠券信息、游戏内付费信息；共享：渠道订单号',org:'深圳荣耀软件技术有限公司',link:'https://developer.honor.com/cn/docs/game_center/guides/jieruzhinan/sdkyinsi'},
+  {name:'游戏联运SDK (com.nearme.game.sdk)',func:'向用户提供登录、支付、会员服务等能力',infoType:'设备信息、网络信息、自定义标识',org:'广东欢太科技有限公司',link:'https://ie-activity-cn.heytapimage.com/ie-activity/staticActivity/kpmYVr/htmls/kpmYVr.html'},
+  {name:'移动推送TPNS SDK',func:'集成厂商通道SDK，向用户提供各品牌手机消息推送',infoType:'设备信息（手机型号、系统类型/版本）、网络信息（网络类型）、账号绑定信息（QQ号、微信Union ID、手机号、邮箱等）、传感器信息',org:'深圳市腾讯计算机系统有限公司',link:'https://privacy.qq.com/document/preview/8565a4a2d26e480187ed86b0cc81d727'},
+  {name:'小米推送SDK',func:'向用户提供对小米品牌手机消息推送',infoType:'设备信息、网络信息、自定义标识',org:'小米科技有限责任公司',link:'https://dev.mi.com/console/doc/detail?pId=1822'},
+  {name:'华为推送SDK',func:'向用户提供对华为品牌手机消息推送',infoType:'设备信息、网络信息、自定义标识',org:'华为软件技术有限公司',link:'https://developer.huawei.com/consumer/cn/doc/development/HMSCore-Guides/sdk-data-security-0000001050042177'},
+  {name:'OPPO推送SDK (com.heytap.msp)',func:'向用户提供对OPPO品牌手机消息推送',infoType:'设备信息、网络信息、自定义标识',org:'广东欢太科技有限公司',link:'https://open.oppomobile.com/new/developmentDoc/info?id=11228'},
+  {name:'vivo推送SDK',func:'向用户提供对vivo品牌手机消息推送',infoType:'设备信息、网络信息、自定义标识',org:'维沃移动通信有限公司',link:'https://dev.vivo.com.cn/documentCenter/doc/366'},
+  {name:'魅族推送SDK',func:'向用户提供对魅族品牌手机消息推送',infoType:'设备信息、网络信息、自定义标识',org:'魅族科技有限公司',link:'http://static.meizu.com/resources/term/privacy8.html'},
+];
+
+// ====================================================
+// 模式切换
+// ====================================================
+function switchMode(m) {
+  document.querySelectorAll('.mode-tab').forEach((t,i)=>t.classList.toggle('active',['paste','url'][i]===m));
+  document.querySelectorAll('.mode-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('mode-'+m).classList.add('active');
+}
+
+// ====================================================
+// 加载演示数据（将结构化数据转成制表符文本）
+// ====================================================
+function loadDemo(side) {
+  const data = side === 'policy' ? DEMO_POLICY : DEMO_SDK;
+  const header = 'SDK名称\tSDK功能\t涉及个人信息类型\t第三方机构名称\t隐私政策链接';
+  const rows = data.map(e=>`${e.name}\t${e.func}\t${e.infoType}\t${e.org}\t${e.link}`).join('\n');
+  const textareaId = side === 'policy' ? 'policyText' : 'sdkListText';
+  document.getElementById(textareaId).value = header + '\n' + rows;
+}
+
+// ====================================================
+// URL 模式：专门解析完整 HTML 页面字符串
+// 策略：先尝试表格解析；失败则提取纯文本走列表解析
+// ====================================================
+function parseHtmlContent(html, baseUrl) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, 'text/html');
+
+  // 设置 base 标签，修复相对路径链接补全问题
+  if (baseUrl) {
+    try {
+      const base = doc.createElement('base');
+      base.href = baseUrl;
+      doc.head.appendChild(base);
+    } catch(e) {}
+  }
+
+  // 1. 优先：在 DOM 中找 SDK 相关表格
+  const tables = doc.querySelectorAll('table');
+  let best = null, bestScore = 0;
+  const kws = ['SDK','功能','个人信息','机构','隐私','链接','名称'];
+  tables.forEach(t => {
+    let score = 0;
+    const text = t.textContent || '';
+    kws.forEach(k => { if (text.includes(k)) score++; });
+    if (score > bestScore) { bestScore = score; best = t; }
+  });
+
+  if (best && bestScore >= 2) {
+    const rows = Array.from(best.querySelectorAll('tr'));
+    if (rows.length >= 2) {
+      const headers = Array.from(rows[0].querySelectorAll('th,td')).map(c=>c.textContent.trim());
+      const nameIdx   = findIdx(headers,['SDK名称','名称','SDK','产品名称']);
+      const funcIdx   = findIdx(headers,['功能','SDK功能','使用目的']);
+      const infoIdx   = findIdx(headers,['涉及个人信息类型','个人信息类型','个人信息','收集信息']);
+      const orgIdx    = findIdx(headers,['第三方机构名称','机构名称','公司名称','开发者','服务商']);
+      const linkIdx   = findIdx(headers,['隐私政策链接','隐私链接','隐私政策','链接']);
+      const result = [];
+      for (let i = 1; i < rows.length; i++) {
+        const cells = Array.from(rows[i].querySelectorAll('td,th'));
+        const g = idx => idx >= 0 && cells[idx] ? cells[idx].textContent.trim().replace(/\s+/g,' ') : '';
+        const getLink = idx => {
+          if (idx < 0 || !cells[idx]) return '';
+          const a = cells[idx].querySelector('a');
+          if (a) {
+            // 优先用 href（DOM 已自动补全为绝对路径），fallback 到文本
+            return a.href || a.textContent.trim();
+          }
+          return cells[idx].textContent.trim();
+        };
+        const name = g(nameIdx) || (cells[0]?cells[0].textContent.trim():'');
+        if (!name || /^\d+$/.test(name) || name.length < 2) continue;
+        result.push({ name, func: g(funcIdx), infoType: g(infoIdx), org: g(orgIdx), link: getLink(linkIdx) });
+      }
+      if (result.length > 0) return result;
+    }
+  }
+
+  // 2. 表格解析失败：提取页面正文纯文本，走列表解析
+  // 移除脚本、样式、导航等噪音节点
+  const noise = doc.querySelectorAll('script,style,noscript,nav,header,footer,iframe,img');
+  noise.forEach(el => el.remove());
+  const bodyText = (doc.body ? doc.body.innerText || doc.body.textContent : doc.documentElement.textContent) || '';
+  const lines = bodyText.split('\n').map(l=>l.trim()).filter(Boolean);
+  return parseListText(lines);
+}
+
+// ====================================================
+// 文本解析（制表符分隔表格 / 列表格式）
+// ====================================================
+function parseText(text) {
+  if (!text || !text.trim()) return [];
+  const lines = text.split('\n').map(l=>l.trim()).filter(Boolean);
+
+  // 尝试制表符分隔表格
+  const tabLines = lines.filter(l=>l.includes('\t'));
+  if (tabLines.length >= 2) {
+    return parseTabTable(lines);
+  }
+
+  // 尝试 HTML 表格（粘贴自网页）
+  if (text.includes('<table') || text.includes('<tr')) {
+    return parseHTMLTable(text);
+  }
+
+  // 纯文本列表模式
+  return parseListText(lines);
+}
+
+function parseTabTable(lines) {
+  // 找表头行
+  let headerIdx = -1;
+  for (let i = 0; i < Math.min(5, lines.length); i++) {
+    const row = lines[i].split('\t');
+    const joined = row.join('');
+    if (joined.includes('SDK') || joined.includes('名称') || joined.includes('功能') || joined.includes('机构')) {
+      headerIdx = i; break;
+    }
+  }
+  if (headerIdx < 0) headerIdx = 0;
+
+  const headers = lines[headerIdx].split('\t').map(h=>h.trim());
+  const nameIdx   = findIdx(headers,['SDK名称','名称','SDK','产品名称']);
+  const funcIdx   = findIdx(headers,['功能','SDK功能','使用目的','用途']);
+  const infoIdx   = findIdx(headers,['涉及个人信息类型','个人信息类型','收集个人信息','个人信息','收集信息']);
+  const orgIdx    = findIdx(headers,['第三方机构名称','机构名称','公司名称','开发者','服务商','第三方机构']);
+  const linkIdx   = findIdx(headers,['隐私政策链接','隐私链接','隐私政策','Privacy','链接','官网']);
+
+  const result = [];
+  for (let i = headerIdx + 1; i < lines.length; i++) {
+    const cells = lines[i].split('\t').map(c=>c.trim());
+    if (!cells.length) continue;
+    const g = idx => (idx >= 0 && cells[idx]) ? cells[idx] : '';
+    const name = g(nameIdx) || cells[0] || '';
+    if (!name || /^\d+$/.test(name) || name.length < 2) continue;
+    result.push({ name, func: g(funcIdx), infoType: g(infoIdx), org: g(orgIdx), link: g(linkIdx) });
+  }
+  return result;
+}
+
+function parseHTMLTable(html) {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, 'text/html');
+  const tables = doc.querySelectorAll('table');
+  let best = null, bestScore = 0;
+  const kws = ['SDK','功能','个人信息','机构','隐私','链接','名称'];
+  tables.forEach(t => {
+    let score = 0;
+    const text = t.textContent || '';
+    kws.forEach(k => { if (text.includes(k)) score++; });
+    if (score > bestScore) { bestScore = score; best = t; }
+  });
+  if (!best || bestScore < 2) return [];
+  const rows = Array.from(best.querySelectorAll('tr'));
+  if (rows.length < 2) return [];
+  const headers = Array.from(rows[0].querySelectorAll('th,td')).map(c=>c.textContent.trim());
+  const nameIdx   = findIdx(headers,['SDK名称','名称','SDK','产品名称']);
+  const funcIdx   = findIdx(headers,['功能','SDK功能','使用目的']);
+  const infoIdx   = findIdx(headers,['涉及个人信息类型','个人信息类型','个人信息','收集信息']);
+  const orgIdx    = findIdx(headers,['第三方机构名称','机构名称','公司名称','开发者','服务商']);
+  const linkIdx   = findIdx(headers,['隐私政策链接','隐私链接','隐私政策','链接']);
+  const result = [];
+  for (let i = 1; i < rows.length; i++) {
+    const cells = Array.from(rows[i].querySelectorAll('td,th'));
+    const g = idx => idx >= 0 && cells[idx] ? cells[idx].textContent.trim().replace(/\s+/g,' ') : '';
+    const getLink = idx => {
+      if (idx < 0 || !cells[idx]) return '';
+      const a = cells[idx].querySelector('a');
+      return a ? (a.href || a.textContent.trim()) : cells[idx].textContent.trim();
+    };
+    const name = g(nameIdx) || (cells[0]?cells[0].textContent.trim():'');
+    if (!name || /^\d+$/.test(name) || name.length < 2) continue;
+    result.push({ name, func: g(funcIdx), infoType: g(infoIdx), org: g(orgIdx), link: getLink(linkIdx) });
+  }
+  return result;
+}
+
+function parseListText(lines) {
+  const result = [];
+  let cur = null;
+
+  // 字段行识别：关键词前缀 + 任意修饰词 + 冒号
+  function isFieldLine(line) {
+    return /^(?:功能|SDK功能|使用目的|用途|涉及个人信息|收集的个人信息|收集个人信息|生成收集|第三方机构名称|机构名称|公司名称|所属公司\/机构|所属公司|第三方隐私政策|隐私政策|隐私链接|共享给我方)[^：:]*[:：]/.test(line);
+  }
+
+  // 提取字段值（冒号后内容）
+  function extractVal(line) {
+    return line.replace(/^[^：:]*[:：]\s*/, '').trim();
+  }
+
+  for (let idx = 0; idx < lines.length; idx++) {
+    const line = lines[idx];
+    if (!line) continue;
+
+    // ---- 字段行处理 ----
+    if (cur && isFieldLine(line)) {
+      const val = extractVal(line);
+      if (/^(?:功能|SDK功能|使用目的|用途)[^：:]*[:：]/.test(line)) {
+        cur.func = val;
+      } else if (/^(?:涉及个人信息|收集的个人信息|收集个人信息|生成收集)[^：:]*[:：]/.test(line)) {
+        cur.infoType = val;
+      } else if (/^(?:第三方机构名称|机构名称|公司名称|所属公司)[^：:]*[:：]/.test(line)) {
+        // 所属公司/机构：值可能是URL（用作隐私链接）
+        const isUrlVal = val.startsWith('http');
+        if (isUrlVal && !cur.link) cur.link = val;
+        else if (!isUrlVal) cur.org = val;
+      } else if (/^(?:第三方隐私政策|隐私政策|隐私链接)[^：:]*[:：]/.test(line)) {
+        let linkVal = val;
+        // 链接可能换行，检查下一行
+        if (!linkVal && idx + 1 < lines.length && lines[idx+1] && lines[idx+1].startsWith('http')) {
+          linkVal = lines[idx+1].trim();
+          idx++;
+        }
+        cur.link = linkVal;
+      } else if (/^共享给我方[^：:]*[:：]/.test(line)) {
+        if (cur.infoType) cur.infoType += '；共享：' + val;
+        else cur.infoType = '共享：' + val;
+      }
+      continue;
+    }
+
+    // ---- 纯URL行（换行的链接）----
+    if (cur && line.startsWith('http')) {
+      if (!cur.link) cur.link = line;
+      continue;
+    }
+
+    // ---- 有明确前缀符号的SDK名称行 ----
+    if (/^(?:Ø|●|·|•|\d+[.、]|\*|—|──)/.test(line) || /^SDK名称[^：:]*[:：]/.test(line)) {
+      if (cur && cur.name) result.push(cur);
+      const raw = line
+        .replace(/^(?:Ø|●|·|•|\d+[.、]|\*|—|──)\s*/, '')
+        .replace(/^SDK名称[^：:]*[:：]\s*/, '')
+        .trim();
+      cur = { name: raw, func: '', infoType: '', org: '', link: '' };
+      continue;
+    }
+
+    // ---- 无前缀的普通文本行：视为新SDK名称 ----
+    // 条件：不是字段行、不是URL、长度合理（2~80字符）
+    // 策略：只有当cur有至少一个字段被填充（说明上一个SDK数据已在收集中），或cur为null时，才开新条目
+    if (!isFieldLine(line) && !line.startsWith('http') && line.length >= 2 && line.length <= 80) {
+      const curHasData = cur && (cur.func || cur.infoType || cur.org || cur.link);
+      if (!cur || curHasData) {
+        if (cur && cur.name) result.push(cur);
+        cur = { name: line, func: '', infoType: '', org: '', link: '' };
+      }
+      // else: cur存在但没有任何字段数据（刚设置了名称），忽略这行（避免把字段内容误识别为新SDK）
+      continue;
+    }
+  }
+  if (cur && cur.name) result.push(cur);
+
+  // 去重：相同名称保留字段最完整的
+  const seen = new Map();
+  for (const item of result) {
+    const k = item.name.trim().toLowerCase();
+    if (!seen.has(k)) {
+      seen.set(k, item);
+    } else {
+      const prev = seen.get(k);
+      const score = e => (e.func?1:0)+(e.infoType?1:0)+(e.org?1:0)+(e.link?1:0);
+      if (score(item) > score(prev)) seen.set(k, item);
+    }
+  }
+  return Array.from(seen.values());
+}
+
+function findIdx(headers, keys) {
+  for (const k of keys) {
+    for (let i = 0; i < headers.length; i++) {
+      if (headers[i].includes(k)) return i;
+    }
+  }
+  return -1;
+}
+
+// ====================================================
+// Cloudflare Worker 代理配置
+// ★ 部署后请将下方地址替换为你的 Worker 地址
+// ★ 格式：https://你的worker名.workers.dev
+// ====================================================
+let WORKER_URL = localStorage.getItem('privacy_checker_worker_url') || '';
+
+// 用户可手动配置 Worker 地址（设置面板中）
+function setWorkerUrl(url) {
+  WORKER_URL = url.replace(/\/+$/, '');
+  localStorage.setItem('privacy_checker_worker_url', WORKER_URL);
+}
+
+// 自动识别代理类型：Vercel (/api/proxy?url=) 或 Cloudflare (/?url=)
+function buildProxyUrl(targetUrl) {
+  if (WORKER_URL.includes('/api/')) {
+    // Vercel 格式: https://xxx.vercel.app/api/proxy?url=...
+    return `${WORKER_URL}?url=${encodeURIComponent(targetUrl)}`;
+  } else {
+    // Cloudflare 格式: https://xxx.workers.dev/?url=...
+    return `${WORKER_URL}/?url=${encodeURIComponent(targetUrl)}`;
+  }
+}
+
+// ====================================================
+// 云端代理抓取（URL 模式）
+// 通过 Cloudflare Worker 或 Vercel Serverless 中转
+// ====================================================
+async function fetchPage(url) {
+  if (!WORKER_URL) {
+    throw new Error('未配置代理服务器！请点击页面顶部的「⚙ 设置代理」按钮，填入你的代理地址。\n\n如果没有代理，请参考部署指南（privacy-checker/DEPLOY.md）进行部署，5分钟即可完成。');
+  }
+
+  const proxyUrl = buildProxyUrl(url);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+
+  try {
+    const resp = await fetch(proxyUrl, { method: 'GET', signal: controller.signal });
+    clearTimeout(timer);
+
+    if (!resp.ok) {
+      throw new Error(`代理返回 HTTP ${resp.status}`);
+    }
+
+    let html = '';
+    const ct = (resp.headers.get('content-type') || '');
+
+    // Cloudflare Worker 直接透传，通常返回 HTML
+    if (ct.includes('application/json')) {
+      const data = await resp.json();
+      html = data.contents || data.result || data.body || data.html || '';
+    } else {
+      html = await resp.text();
+    }
+
+    if (!html || html.length < 200) {
+      throw new Error('抓取内容为空或过短，目标页面可能不存在或禁止访问');
+    }
+
+    return html;
+  } catch(e) {
+    clearTimeout(timer);
+    if (e.name === 'AbortError') throw new Error('抓取超时（20秒），目标网站响应过慢，请改用「粘贴文本」模式');
+    if (e.message && e.message.includes('Failed to fetch')) throw new Error(`无法连接代理服务器（${WORKER_URL}），请检查地址是否正确，或 Worker 是否已部署`);
+    throw e;
+  }
+}
+
+// ====================================================
+// 相似度 & 对比
+// ====================================================
+function similarity(a, b) {
+  a = normN(a); b = normN(b);
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  if (a.includes(b) || b.includes(a)) return 0.9;
+  const bigrams = s => { const set = new Set(); for (let i=0;i<s.length-1;i++) set.add(s.slice(i,i+2)); return set; };
+  const ba = bigrams(a), bb = bigrams(b);
+  let inter = 0; ba.forEach(x => { if(bb.has(x)) inter++; });
+  return (2*inter)/(ba.size+bb.size)||0;
+}
+function normN(s) {
+  return (s||'').toLowerCase().replace(/[\s\(\)（）\-_\.。，,、]/g,'').replace(/sdk/g,'').replace(/com\.[a-z.]+/g,'');
+}
+function normStr(s) { return (s||'').trim().replace(/\s+/g,' ').toLowerCase(); }
+
+function compareSDKLists(policyList, sdkList) {
+  const results = [];
+  const matched = new Set();
+  for (const pe of policyList) {
+    let bestMatch = null, bestScore = 0;
+    for (let i=0;i<sdkList.length;i++) {
+      if (matched.has(i)) continue;
+      const sc = similarity(pe.name, sdkList[i].name);
+      if (sc > bestScore) { bestScore = sc; bestMatch = i; }
+    }
+    if (bestScore >= 0.6 && bestMatch !== null) {
+      const se = sdkList[bestMatch]; matched.add(bestMatch);
+      const diffs = [];
+      const cmp = (field, label) => {
+        if (normStr(pe[field]) !== normStr(se[field])) diffs.push({field, label, policyVal: pe[field]||'', sdkVal: se[field]||''});
+      };
+      cmp('org','第三方机构名称'); cmp('func','SDK功能'); cmp('infoType','涉及个人信息类型'); cmp('link','隐私政策链接');
+      results.push({ status: diffs.length>0?'mismatch':'match', name: pe.name, policyEntry: pe, sdkEntry: se, diffs });
+    } else {
+      results.push({ status:'missing-in-sdk', name: pe.name, policyEntry: pe, sdkEntry: null, diffs: [] });
+    }
+  }
+  for (let i=0;i<sdkList.length;i++) {
+    if (!matched.has(i)) results.push({ status:'missing-in-policy', name: sdkList[i].name, policyEntry: null, sdkEntry: sdkList[i], diffs: [] });
+  }
+  return results;
+}
+
+// ====================================================
+// 链接检测（通过 Cloudflare Worker 代理）
+// ====================================================
+async function checkLink(url) {
+  if (!url || !url.startsWith('http')) return {status:'unknown',text:'无链接'};
+  if (!WORKER_URL) return {status:'warn',text:'未配置代理，无法验证'};
+
+  try {
+    const proxyUrl = buildProxyUrl(url);
+    const resp = await fetch(proxyUrl, { signal: AbortSignal.timeout(10000) });
+    if (resp.ok) {
+      const text = await resp.text();
+      if (text && text.length > 100) return {status:'ok',text:'可访问'};
+    }
+    if (resp.status === 403) return {status:'warn',text:'可访问（403 禁止抓取）'};
+    if (resp.status === 404) return {status:'error',text:'页面不存在（404）'};
+    return {status:'error',text:`HTTP ${resp.status}`};
+  } catch(e) {
+    return {status:'warn',text:'代理连接失败'};
+  }
+}
+
+// ====================================================
+// 进度条
+// ====================================================
+let _steps = [];
+function initSteps(list) { _steps = list.map(s=>({label:s,status:'pending'})); renderSteps(); }
+function setStep(i, s) { if(_steps[i]) { _steps[i].status=s; renderSteps(); } const pct=Math.round((i/(_steps.length-1))*100); document.getElementById('progressBar').style.width=Math.max(pct,3)+'%'; }
+function renderSteps() {
+  document.getElementById('loadingSteps').innerHTML = _steps.map(s=>`
+    <div class="step-item ${s.status}"><div class="step-dot"></div>${s.status==='done'?'✔ ':s.status==='error'?'✘ ':''}${s.label}</div>`).join('');
+}
+
+// ====================================================
+// 主流程
+// ====================================================
+async function startCheck(mode) {
+  document.getElementById('errorBanner').classList.remove('visible');
+  document.getElementById('resultSection').classList.remove('visible');
+  document.querySelectorAll('[id^=startBtn]').forEach(b=>b.disabled=true);
+  document.getElementById('loadingBar').classList.add('active');
+  document.getElementById('progressBar').style.width='0%';
+
+  initSteps(['初始化','解析附表二数据','解析SDK列表数据','执行5字段对比','检测隐私政策链接','渲染结果']);
+
+  try {
+    setStep(0,'done');
+    let policyList, sdkList;
+
+    if (mode === 'paste') {
+      // ---- 粘贴模式 ----
+      setStep(1,'active');
+      const pText = document.getElementById('policyText').value;
+      const sText = document.getElementById('sdkListText').value;
+      if (!pText.trim() || !sText.trim()) throw new Error('请在两侧输入框中粘贴或加载SDK列表数据');
+      policyList = parseText(pText);
+      setStep(1, policyList.length>0?'done':'error');
+      if (!policyList.length) throw new Error('附表二数据解析失败，请检查格式（支持制表符分隔的表格文本）');
+
+      setStep(2,'active');
+      sdkList = parseText(sText);
+      setStep(2, sdkList.length>0?'done':'error');
+      if (!sdkList.length) throw new Error('SDK列表数据解析失败，请检查格式');
+
+    } else {
+      // ---- URL 抓取模式 ----
+      const pUrl = document.getElementById('policyUrl').value.trim();
+      const sUrl = document.getElementById('sdkListUrl').value.trim();
+      if (!pUrl||!sUrl) throw new Error('请填写两个链接');
+
+      setStep(1,'active');
+      let pHtml;
+      try { pHtml = await fetchPage(pUrl); setStep(1,'done'); }
+      catch(e) { setStep(1,'error'); throw new Error('抓取附表二失败：'+e.message+'。建议改用「粘贴文本」模式。'); }
+
+      setStep(2,'active');
+      let sHtml;
+      try { sHtml = await fetchPage(sUrl); setStep(2,'done'); }
+      catch(e) { setStep(2,'error'); throw new Error('抓取SDK列表失败：'+e.message+'。建议改用「粘贴文本」模式。'); }
+
+      policyList = parseHtmlContent(pHtml, pUrl);
+      sdkList = parseHtmlContent(sHtml, sUrl);
+      if (!policyList.length || !sdkList.length) throw new Error('页面解析失败，建议改用「粘贴文本」模式');
+    }
+
+    setStep(3,'active');
+    const cmpResults = compareSDKLists(policyList, sdkList);
+    setStep(3,'done');
+
+    setStep(4,'active');
+    const allLinks = cmpResults.map(r=>({ name:r.name, link:(r.policyEntry||r.sdkEntry||{}).link||'' })).filter(e=>e.link);
+    const linkResults = await Promise.all(allLinks.map(async e => {
+      const res = await checkLink(e.link);
+      return { name:e.name, link:e.link, linkStatus:res.status, statusText:res.text };
+    }));
+    setStep(4,'done');
+
+    setStep(5,'active');
+    renderResults(cmpResults, policyList, sdkList, linkResults);
+    setStep(5,'done');
+    document.getElementById('progressBar').style.width='100%';
+
+  } catch(e) {
+    showError(e.message);
+  } finally {
+    document.querySelectorAll('[id^=startBtn]').forEach(b=>b.disabled=false);
+  }
+}
+
+// ====================================================
+// 渲染
+// ====================================================
+function renderResults(cmpResults, policyList, sdkList, linkResults) {
+  const mismatch = cmpResults.filter(r=>r.status==='mismatch');
+  const missingInSdk = cmpResults.filter(r=>r.status==='missing-in-sdk');
+  const missingInPolicy = cmpResults.filter(r=>r.status==='missing-in-policy');
+  const match = cmpResults.filter(r=>r.status==='match');
+  const linkErr = linkResults.filter(l=>l.linkStatus==='error').length;
+
+  document.getElementById('summaryGrid').innerHTML = `
+    <div class="summary-card"><div class="s-num c-info">${policyList.length}</div><div class="s-label">附表二 SDK 数</div></div>
+    <div class="summary-card"><div class="s-num c-info">${sdkList.length}</div><div class="s-label">SDK列表 SDK 数</div></div>
+    <div class="summary-card"><div class="s-num c-ok">${match.length}</div><div class="s-label">完全一致</div></div>
+    <div class="summary-card"><div class="s-num c-warn">${mismatch.length}</div><div class="s-label">字段差异</div></div>
+    <div class="summary-card"><div class="s-num c-err">${missingInSdk.length+missingInPolicy.length}</div><div class="s-label">缺失条目</div></div>
+    <div class="summary-card"><div class="s-num ${linkErr>0?'c-err':'c-ok'}">${linkErr}</div><div class="s-label">链接异常</div></div>
+  `;
+
+  document.getElementById('compareContent').innerHTML = renderComparison(cmpResults);
+  document.getElementById('linksContent').innerHTML = renderLinksTable(linkResults);
+  document.getElementById('policyTableContent').innerHTML = renderRawTable(policyList, '附表二');
+  document.getElementById('sdkListTableContent').innerHTML = renderRawTable(sdkList, 'SDK列表');
+  document.getElementById('resultSection').classList.add('visible');
+  document.getElementById('resultSection').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function renderComparison(results) {
+  const mismatch = results.filter(r=>r.status==='mismatch');
+  const missingInSdk = results.filter(r=>r.status==='missing-in-sdk');
+  const missingInPolicy = results.filter(r=>r.status==='missing-in-policy');
+  const match = results.filter(r=>r.status==='match');
+  let html = '';
+
+  if (mismatch.length) {
+    html += `<div class="cmp-group">
+      <div class="cmp-group-title grp-mismatch">
+        <span>△ 存在差异（${mismatch.length} 个SDK）</span>
+        <span style="font-size:12px;font-weight:400">两端数据中字段内容不一致</span>
+      </div>
+      <button class="toggle-btn" onclick="toggleGroup('mismatch')">全部展开 / 折叠</button>`;
+    mismatch.forEach((r,i)=>{ html += renderCard(r,'mismatch',i); });
+    html += '</div>';
+  }
+  if (missingInSdk.length) {
+    html += `<div class="cmp-group">
+      <div class="cmp-group-title grp-missing">
+        <span>✗ SDK列表缺失（${missingInSdk.length} 个）</span>
+        <span style="font-size:12px;font-weight:400">附表二中有，独立SDK列表中无</span>
+      </div>
+      <button class="toggle-btn" onclick="toggleGroup('missing-sdk')">全部展开 / 折叠</button>`;
+    missingInSdk.forEach((r,i)=>{ html += renderCard(r,'missing-sdk',i); });
+    html += '</div>';
+  }
+  if (missingInPolicy.length) {
+    html += `<div class="cmp-group">
+      <div class="cmp-group-title grp-missing">
+        <span>✗ 附表二缺失（${missingInPolicy.length} 个）</span>
+        <span style="font-size:12px;font-weight:400">SDK列表中有，附表二中无</span>
+      </div>
+      <button class="toggle-btn" onclick="toggleGroup('missing-policy')">全部展开 / 折叠</button>`;
+    missingInPolicy.forEach((r,i)=>{ html += renderCard(r,'missing-policy',i); });
+    html += '</div>';
+  }
+  if (match.length) {
+    html += `<div class="cmp-group">
+      <div class="cmp-group-title grp-ok"><span>✓ 完全一致（${match.length} 个SDK）</span></div>
+      <button class="toggle-btn" onclick="toggleGroup('ok')">全部展开 / 折叠</button>`;
+    match.forEach((r,i)=>{ html += renderCard(r,'ok',i); });
+    html += '</div>';
+  }
+  return html || '<div class="empty-state"><div class="empty-icon">📭</div><p>无数据</p></div>';
+}
+
+function renderCard(r, group, idx) {
+  const id = `card-${group}-${idx}`;
+  let headContent = '', bodyContent = '';
+  const pe = r.policyEntry, se = r.sdkEntry;
+
+  if (r.status === 'match') {
+    headContent = `<span class="ok-text">✓ ${esc(r.name)}</span><span class="tag tag-ok">完全一致</span>`;
+    bodyContent = renderDiffTable(pe, se, []);
+  } else if (r.status === 'mismatch') {
+    const dl = r.diffs.map(d=>d.label).join('、');
+    headContent = `<span class="warn-text">△ ${esc(r.name)}</span><span class="tag tag-warn">差异：${esc(dl)}</span>`;
+    bodyContent = renderDiffTable(pe, se, r.diffs);
+  } else if (r.status === 'missing-in-sdk') {
+    headContent = `<span class="err-text">✗ ${esc(r.name)}</span><span class="tag tag-err">SDK列表缺失</span>`;
+    bodyContent = renderSingleEntry(pe, '以下为附表二中的完整数据（SDK列表中无此条目）');
+  } else {
+    headContent = `<span class="err-text">✗ ${esc(r.name)}</span><span class="tag tag-err">附表二缺失</span>`;
+    bodyContent = renderSingleEntry(se, '以下为SDK列表中的完整数据（附表二中无此条目）');
+  }
+
+  const headClass = {match:'head-ok',mismatch:'head-mismatch','missing-in-sdk':'head-missing','missing-in-policy':'head-missing'}[r.status]||'';
+  return `<div class="cmp-card" data-group="${group}">
+    <div class="cmp-card-head ${headClass}" onclick="toggleCard('${id}')">
+      <span style="display:flex;align-items:center;gap:10px">${headContent}</span>
+      <span id="${id}-arrow" style="font-size:12px;color:var(--color-text-muted)">▼ 展开</span>
+    </div>
+    <div class="cmp-card-body" id="${id}">${bodyContent}</div>
+  </div>`;
+}
+
+const FIELDS = [
+  {key:'name',label:'SDK名称'},
+  {key:'func',label:'SDK功能'},
+  {key:'infoType',label:'涉及个人信息类型'},
+  {key:'org',label:'第三方机构名称'},
+  {key:'link',label:'隐私政策链接'},
+];
+
+function renderDiffTable(pe, se, diffs) {
+  const diffSet = new Set(diffs.map(d=>d.field));
+  let html = '<table class="diff-table"><thead><tr><th style="width:130px">字段</th><th>附表二（隐私政策页）</th><th>独立SDK列表页</th></tr></thead><tbody>';
+  for (const f of FIELDS) {
+    const pv = pe ? (pe[f.key]||'') : '';
+    const sv = se ? (se[f.key]||'') : '';
+    const isDiff = diffSet.has(f.key);
+    const fmtVal = (v, isDiff) => {
+      if (!v) return '<span style="color:#b0b8cc">-</span>';
+      if (f.key === 'link' && v.startsWith('http')) {
+        const cls = isDiff ? 'diff-val-diff' : '';
+        return `<a href="${esc(v)}" target="_blank" class="${cls}" style="font-size:12px">${esc(v)}</a>`;
+      }
+      return isDiff ? `<span class="diff-val-diff">${esc(v)}</span>` : esc(v);
+    };
+    html += `<tr>
+      <td class="field-name">${f.label}${isDiff?` <span class="tag tag-warn" style="font-size:10px">差异</span>`:''}${(!pv&&!sv)?'':''}</td>
+      <td>${fmtVal(pv,isDiff)}</td>
+      <td>${fmtVal(sv,isDiff)}</td>
+    </tr>`;
+  }
+  html += '</tbody></table>';
+  return html;
+}
+
+function renderSingleEntry(entry, note) {
+  if (!entry) return '<p style="color:var(--color-text-muted)">无数据</p>';
+  let html = `<div style="font-size:12px;font-weight:600;color:var(--color-danger);margin-bottom:10px">${esc(note)}</div>`;
+  html += '<table class="diff-table"><thead><tr><th style="width:140px">字段</th><th>内容</th></tr></thead><tbody>';
+  for (const f of FIELDS) {
+    const v = entry[f.key]||'';
+    let display = '';
+    if (!v) display = '<span style="color:#b0b8cc">-</span>';
+    else if (f.key==='link'&&v.startsWith('http')) display = `<a href="${esc(v)}" target="_blank" style="font-size:12px">${esc(v)}</a>`;
+    else display = esc(v);
+    html += `<tr><td class="field-name">${f.label}</td><td>${display}</td></tr>`;
+  }
+  html += '</tbody></table>';
+  return html;
+}
+
+function renderLinksTable(linkResults) {
+  if (!linkResults || !linkResults.length) return '<div class="empty-state"><div class="empty-icon">🔗</div><p>无链接数据</p></div>';
+  const errCount = linkResults.filter(l=>l.linkStatus==='error').length;
+  let html = `<div class="info-note">共检测 <strong>${linkResults.length}</strong> 个隐私政策链接`;
+  if (errCount > 0) html += `，其中 <strong class="err-text">${errCount} 个异常</strong>`;
+  html += '。注：浏览器跨域限制可能导致部分链接误报，建议手动验证异常链接。</div>';
+  html += '<div class="table-wrap"><table><thead><tr><th>#</th><th>SDK名称</th><th>隐私政策链接</th><th>检测状态</th></tr></thead><tbody>';
+  linkResults.forEach((lr,i) => {
+    const cls = lr.linkStatus==='ok' ? 'url-ok' : lr.linkStatus==='error' ? 'url-err err-text' : 'url-warn warn-text';
+    const icon = lr.linkStatus==='ok' ? '✔' : lr.linkStatus==='error' ? '✘' : '⚠';
+    html += `<tr>
+      <td>${i+1}</td>
+      <td style="font-weight:500;min-width:120px">${esc(lr.name)}</td>
+      <td>${lr.link?`<a href="${esc(lr.link)}" target="_blank">${esc(lr.link)}</a>`:'<span style="color:#b0b8cc">无</span>'}</td>
+      <td class="${cls}">${icon} ${esc(lr.statusText)}</td>
+    </tr>`;
+  });
+  html += '</tbody></table></div>';
+  return html;
+}
+
+function renderRawTable(list, label) {
+  if (!list||!list.length) return `<div class="empty-state"><div class="empty-icon">📭</div><p>无${label}数据</p></div>`;
+  let html = `<table><thead><tr><th>#</th><th>SDK名称</th><th>SDK功能</th><th>涉及个人信息类型</th><th>第三方机构名称</th><th>隐私政策链接</th></tr></thead><tbody>`;
+  list.forEach((e,i)=>{
+    html+=`<tr><td>${i+1}</td>
+      <td style="font-weight:600;min-width:100px">${esc(e.name)}</td>
+      <td style="min-width:120px">${esc(e.func)||'<span style="color:#b0b8cc">-</span>'}</td>
+      <td style="min-width:180px">${esc(e.infoType)||'<span style="color:#b0b8cc">-</span>'}</td>
+      <td style="min-width:120px">${esc(e.org)||'<span style="color:#b0b8cc">-</span>'}</td>
+      <td>${e.link?`<a href="${esc(e.link)}" target="_blank" style="font-size:12px">${esc(e.link)}</a>`:'<span style="color:#b0b8cc">-</span>'}</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  return html;
+}
+
+// ====================================================
+// 工具函数
+// ====================================================
+function toggleCard(id) {
+  const body = document.getElementById(id);
+  const arrow = document.getElementById(id+'-arrow');
+  if (!body) return;
+  const open = body.classList.toggle('open');
+  if (arrow) arrow.textContent = open ? '▲ 折叠' : '▼ 展开';
+}
+function toggleGroup(group) {
+  const bodies = document.querySelectorAll(`[data-group="${group}"] .cmp-card-body`);
+  const anyOpen = Array.from(bodies).some(b=>b.classList.contains('open'));
+  bodies.forEach(b => {
+    const id = b.id;
+    const arrow = document.getElementById(id+'-arrow');
+    if (anyOpen) { b.classList.remove('open'); if(arrow)arrow.textContent='▼ 展开'; }
+    else { b.classList.add('open'); if(arrow)arrow.textContent='▲ 折叠'; }
+  });
+}
+function switchTab(name) {
+  const tabs = ['compare','links','policy','sdklist'];
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',tabs[i]===name));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+}
+function esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function showError(msg) {
+  document.getElementById('errorMsg').textContent = msg;
+  document.getElementById('errorBanner').classList.add('visible');
+  document.querySelectorAll('[id^=startBtn]').forEach(b=>b.disabled=false);
+}
+function resetAll() {
+  document.getElementById('loadingBar').classList.remove('active');
+  document.getElementById('errorBanner').classList.remove('visible');
+  document.getElementById('resultSection').classList.remove('visible');
+  document.getElementById('progressBar').style.width='0%';
+  document.querySelectorAll('[id^=startBtn]').forEach(b=>b.disabled=false);
+}
+
+// ====================================================
+// 代理设置弹窗
+// ====================================================
+function openSettings() {
+  const existing = document.getElementById('settings-modal');
+  if (existing) existing.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'settings-modal';
+  modal.innerHTML = `
+    <div style="position:fixed;inset:0;background:rgba(0,0,0,0.45);z-index:9999;display:flex;align-items:center;justify-content:center" onclick="if(event.target===this)this.remove()">
+      <div style="background:#fff;border-radius:14px;padding:32px;width:520px;max-width:92vw;box-shadow:0 8px 40px rgba(0,0,0,0.2)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+          <h2 style="font-size:18px;font-weight:600;margin:0">⚙ 代理服务器设置</h2>
+          <button onclick="document.getElementById('settings-modal').remove()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#999;padding:4px 8px">&times;</button>
+        </div>
+
+        <div style="background:#f8faff;border:1px solid #e2e6ea;border-radius:8px;padding:14px;margin-bottom:18px;font-size:13px;color:#4a5568;line-height:1.7">
+          <strong>URL 抓取模式</strong>需要一个 CORS 代理服务器来中转请求。<br>
+          推荐使用 <strong>Vercel</strong>（免费，无需绑卡，部署最简单）或 <strong>Cloudflare Workers</strong>（免费，需绑卡）。<br>
+          部署指南见 <code>privacy-checker/DEPLOY.md</code>。
+        </div>
+
+        <div style="margin-bottom:18px">
+          <label style="display:block;font-size:13px;font-weight:500;color:#6b7a99;margin-bottom:7px">代理地址</label>
+          <div style="display:flex;gap:8px">
+            <input id="worker-url-input" type="text" placeholder="Vercel: https://xxx.vercel.app/api/proxy 或 CF: https://xxx.workers.dev" value="${WORKER_URL}"
+              style="flex:1;padding:10px 14px;border:1.5px solid #e2e6ea;border-radius:8px;font-size:14px;outline:none" onfocus="this.style.borderColor='#4a6cf7'" onblur="this.style.borderColor='#e2e6ea'" />
+            <button onclick="testProxy()" style="padding:10px 18px;border:none;border-radius:8px;background:#f0f2f8;color:#4a6cf7;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap">测试连接</button>
+          </div>
+          <div id="proxy-test-result" style="font-size:12px;margin-top:6px;min-height:18px"></div>
+        </div>
+
+        <div style="display:flex;gap:10px;justify-content:flex-end">
+          <button onclick="document.getElementById('settings-modal').remove()" style="padding:10px 22px;border:1px solid #e2e6ea;border-radius:8px;background:#fff;color:#6b7a99;font-size:14px;cursor:pointer">取消</button>
+          <button onclick="saveProxy()" style="padding:10px 22px;border:none;border-radius:8px;background:#4a6cf7;color:#fff;font-size:14px;font-weight:500;cursor:pointer">保存</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+}
+
+function saveProxy() {
+  const input = document.getElementById('worker-url-input');
+  const url = input.value.trim();
+  if (url && !url.startsWith('http')) {
+    document.getElementById('proxy-test-result').innerHTML = '<span style="color:#e53935">❌ 地址必须以 http:// 或 https:// 开头</span>';
+    return;
+  }
+  setWorkerUrl(url);
+  updateProxyStatus();
+  document.getElementById('settings-modal').remove();
+}
+
+async function testProxy() {
+  const url = document.getElementById('worker-url-input').value.trim();
+  const result = document.getElementById('proxy-test-result');
+  if (!url) { result.innerHTML = '<span style="color:#e53935">❌ 请先填写 Worker 地址</span>'; return; }
+
+  result.innerHTML = '<span style="color:#6b7a99">⏳ 正在测试连接...</span>';
+  try {
+    const resp = await fetch(buildProxyUrl('https://www.baidu.com'), { signal: AbortSignal.timeout(10000) });
+    const text = await resp.text();
+    if (text.length > 100) {
+      result.innerHTML = '<span style="color:#2e7d32">✅ 连接成功！代理工作正常</span>';
+    } else {
+      result.innerHTML = `<span style="color:#e65100">⚠️ 连通但返回内容异常（${text.length} 字符），请检查 Worker 代码</span>`;
+    }
+  } catch(e) {
+    result.innerHTML = `<span style="color:#e53935">❌ 连接失败：${e.message || '未知错误'}</span>`;
+  }
+}
+
+function updateProxyStatus() {
+  const el = document.getElementById('proxy-status');
+  if (WORKER_URL) {
+    el.textContent = '✅ 已配置';
+    el.style.color = '#a5f3c4';
+  } else {
+    el.textContent = '⚠ 未配置';
+    el.style.color = '#fecaca';
+  }
+}
+
+// 页面加载时更新状态
+updateProxyStatus();
+</script>
+</body>
+</html>
